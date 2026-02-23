@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8" />
+  <title>Простий Месенджер</title>
+  <style>
+    body { font-family: sans-serif; margin: 2rem; }
+    #chat { border: 1px solid #ddd; padding: 1rem; height: 300px; overflow-y: auto; }
+    .msg { margin-bottom: 10px; }
+    .user { font-weight: bold; }
+    .text { margin-left: 5px; }
+  </style>
+</head>
+
+<body>
+  <h1>Месенджер</h1>
+
+  <div id="chat">Завантаження…</div>
+
+  <h3>Нове повідомлення</h3>
+  <input id="user" placeholder="Ваше ім'я" /><br/><br/>
+  <textarea id="text" placeholder="Повідомлення"></textarea><br/><br/>
+  <button id="send">Надіслати</button>
+
+  <script>
+    const API = 'https://my-chat-api.herokuapp.com'; // ← ПІДСТАВ СВІЙ URL
+
+    async function load() {
+      const res = await fetch(`${API}/messages`);
+      const msgs = await res.json();
+
+      const chat = document.getElementById('chat');
+      chat.innerHTML = msgs
+        .map(m => `<div class="msg"><span class="user">${m.user}:</span><span class="text">${m.text}</span></div>`)
+        .join('');
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    async function send() {
+      const user = document.getElementById('user').value;
+      const text = document.getElementById('text').value;
+
+      if (!user || !text) return alert('Введи імʼя та повідомлення!');
+
+      await fetch(`${API}/messages`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user, text })
+      });
+
+      document.getElementById('text').value = '';
+      load();
+    }
+
+    document.getElementById('send').addEventListener('click', send);
+
+    // Автооновлення
+    setInterval(load, 2000);
+
+    load();
+  </script>
+</body>
+</html>
