@@ -2,64 +2,81 @@
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>Firebase Чат</title>
+  <title>Firebase Chat</title>
   <style>
     body { font-family: sans-serif; margin: 2rem; }
-    #chat { height: 300px; overflow-y: auto; border: 1px solid #ccc; padding: 10px; }
-    .msg { margin-bottom: 8px; }
+    #chat { 
+      height: 300px; 
+      overflow-y: auto; 
+      border: 1px solid #ccc; 
+      padding: 10px; 
+      margin-bottom: 20px;
+    }
+    .msg { margin-bottom: 10px; }
     .user { font-weight: bold; }
   </style>
 </head>
 
 <body>
-  <h1>Месенджер</h1>
+  <h1>Simple Chat</h1>
 
-  <div id="chat">Завантаження…</div>
+  <div id="chat">Loading…</div>
 
-  <input id="user" placeholder="Ім'я" /><br><br>
-  <input id="text" placeholder="Повідомлення" /><br><br>
-  <button id="send">Надіслати</button>
+  <input id="user" placeholder="Name" /><br><br>
+  <input id="text" placeholder="Message" /><br><br>
+  <button id="send">Send</button>
 
-  <!-- Firebase SDK -->
-  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app src="https://www.gstatic.com/firebasejs/10.8.0/firebase</script>
+  <!-- Firebase SDK (modules version) -->
+  <script type="module">
 
-  <script>
-    // вставляєш свій firebaseConfig сюди:
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-app.js";
+    import { 
+      getFirestore, 
+      collection, 
+      addDoc, 
+      query, 
+      orderBy, 
+      onSnapshot 
+    } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-firestore.js";
+
+    // Your config
     const firebaseConfig = {
-      apiKey: "…",
-      authDomain: "…",
-      projectId: "…",
-      storageBucket: "…",
-      messagingSenderId: "…",
-      appId: "…"
+      apiKey: "AIzaSyCW6HB-xrvNGxEQe5EnpmGYphSQqlosrbQ",
+      authDomain: "my-chat-api-dcf82.firebaseapp.com",
+      projectId: "my-chat-api-dcf82",
+      storageBucket: "my-chat-api-dcf82.firebasestorage.app",
+      messagingSenderId: "761033971397",
+      appId: "1:761033971397:web:f0801d308427ff87d882ac"
     };
 
-    firebase.initializeApp(firebaseConfig);
-    const db = firebase.firestore();
+    // Initialize Firebase
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
 
     const chatDiv = document.getElementById('chat');
 
-    // Реальний тайм: одразу оновлюється без перезавантажень
-    db.collection("messages")
-      .orderBy("ts")
-      .onSnapshot(snapshot => {
-        chatDiv.innerHTML = "";
-        snapshot.forEach(doc => {
-          const m = doc.data();
-          chatDiv.innerHTML += `
-            <div class="msg">
-              <span class="user">${m.user}:</span> ${m.text}
-            </div>`;
-        });
-        chatDiv.scrollTop = chatDiv.scrollHeight;
+    // Live updates
+    const q = query(collection(db, "messages"), orderBy("ts"));
+    onSnapshot(q, (snapshot) => {
+      chatDiv.innerHTML = "";
+      snapshot.forEach((doc) => {
+        const m = doc.data();
+        chatDiv.innerHTML += `
+          <div class="msg">
+            <span class="user">${m.user}:</span> ${m.text}
+          </div>`;
       });
+      chatDiv.scrollTop = chatDiv.scrollHeight;
+    });
 
-    document.getElementById('send').onclick = () => {
+    // Send message
+    document.getElementById('send').onclick = async () => {
       const user = document.getElementById('user').value;
       const text = document.getElementById('text').value;
-      if (!user || !text) return;
 
-      db.collection("messages").add({
+      if (!user || !text) return alert("Both fields are required!");
+
+      await addDoc(collection(db, "messages"), {
         user,
         text,
         ts: Date.now()
@@ -67,6 +84,7 @@
 
       document.getElementById('text').value = "";
     };
+
   </script>
 </body>
 </html>
