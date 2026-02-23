@@ -109,3 +109,138 @@
       background: #fff;
     }
 
+    button#send {
+      height: var(--input-h);
+      padding: 0 16px;
+      border: none;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button#send:hover {
+      background: var(--primary-hover);
+    }
+
+    @media (max-width: 480px){
+      #chat { padding: 10px; }
+      .msg { max-width: 85%; font-size: 14px; }
+    }
+
+    @media (min-width: 1024px){
+      #chat { padding: 16px; }
+      .msg { max-width: 65%; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div id="chat">Завантаження…</div>
+
+    <div class="input-bar">
+      <div class="name-row">
+        <input id="user" type="text" placeholder="Ваше ім’я" autocomplete="name" />
+      </div>
+      <div class="input-row">
+        <input id="text" type="text" placeholder="Повідомлення" autocomplete="off" />
+        <button id="send">Надіслати</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-app.js";
+    import {
+      getFirestore, collection, addDoc, query, orderBy, onSnapshot
+    } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-firestore.js";
+
+    /* 🔥 ТВОЯ FIREBASE КОНФІГУРАЦІЯ */
+    const firebaseConfig = {
+      apiKey: "AIzaSyCW6HB-xrvNGxEQe5EnpmGYphSQqlosrbQ",
+      authDomain: "my-chat-api-dcf82.firebaseapp.com",
+      projectId: "my-chat-api-dcf82",
+      storageBucket: "my-chat-api-dcf82.firebasestorage.app",
+      messagingSenderId: "761033971397",
+      appId: "1:761033971397:web:f0801d308427ff87d882ac"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const chat = document.getElementById("chat");
+    const userInput = document.getElementById("user");
+    const textInput = document.getElementById("text");
+    const sendBtn = document.getElementById("send");
+
+    let scrollTimer;
+    function scrollToBottom() {
+      clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(() => {
+        chat.scrollTo({ top: chat.scrollHeight, behavior: "smooth" });
+      }, 30);
+    }
+
+    const q = query(collection(db, "messages"), orderBy("ts"));
+    onSnapshot(q, (snapshot) => {
+      chat.innerHTML = "";
+      const meName = userInput.value.trim();
+
+      snapshot.forEach((doc) => {
+        const m = doc.data();
+        const time = new Date(m.ts).toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+
+        const isMe = meName && m.user === meName;
+
+        chat.innerHTML += `
+          <div class="msg ${isMe ? "me" : ""}">
+            <span class="user">${m.user}</span>
+            ${escapeHtml(m.text)}
+            <div class="time">${time}</div>
+          </div>
+        `;
+      });
+
+      scrollToBottom();
+    });
+
+    async function sendMessage() {
+      const user = userInput.value.trim();
+      const text = textInput.value.trim();
+      if (!user || !text) return;
+
+      await addDoc(collection(db, "messages"), {
+        user,
+        text,
+        ts: Date.now(),
+      });
+
+      textInput.value = "";
+      textInput.focus();
+      scrollToBottom();
+    }
+
+    sendBtn.addEventListener("click", sendMessage);
+
+    textInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, (c) =>
+        ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[c])
+      );
+    }
+  </script>
+</body>
+</html>
