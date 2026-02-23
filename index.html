@@ -1,163 +1,111 @@
 <!doctype html>
-<html>
+<html lang="uk">
 <head>
   <meta charset="utf-8" />
-  <title>Telegram Style Chat</title>
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1"
+  />
+  <title>Telegram Style Chat (Firebase)</title>
 
   <style>
+    :root{
+      --bg: #e5e9ef;
+      --me: #d1f4ff;
+      --other: #fff;
+      --primary: #2fa3d9;
+      --primary-hover: #1c90c5;
+      --text: #111;
+      --subtle: #666;
+      --radius: 16px;
+      --gap: 10px;
+      --container-max: 720px;
+      --input-h: 44px;
+    }
+
     body {
-      font-family: "Segoe UI", sans-serif;
       margin: 0;
-      background: #e5e9ef;
-      display: flex;
-      flex-direction: column;
-      height: 100vh;
+      background: var(--bg);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      color: var(--text);
+      min-height: 100svh;
+      display: grid;
+      grid-template-rows: 1fr auto;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
     }
 
-    /* Chat container */
+    .wrap {
+      max-width: var(--container-max);
+      margin: 0 auto;
+      width: 100%;
+      display: contents;
+    }
+
     #chat {
-      flex: 1;
       overflow-y: auto;
-      padding: 15px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: var(--gap);
     }
 
-    /* Message bubbles */
     .msg {
-      max-width: 70%;
+      max-width: 78%;
       padding: 10px 14px;
-      border-radius: 10px;
-      position: relative;
-      font-size: 15px;
-      line-height: 1.3;
-      background: white;
+      border-radius: var(--radius);
+      background: var(--other);
       align-self: flex-start;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.07);
+      word-wrap: break-word;
+      line-height: 1.35;
+      font-size: 15px;
     }
-
     .msg.me {
-      background: #d1f4ff;
+      background: var(--me);
       align-self: flex-end;
     }
 
     .msg .user {
-      font-weight: bold;
-      margin-bottom: 3px;
       display: block;
+      font-weight: 600;
       color: #0078a8;
+      margin-bottom: 4px;
+      font-size: 13px;
     }
 
-    .time {
+    .msg .time {
+      margin-top: 6px;
       font-size: 11px;
-      opacity: 0.6;
-      margin-top: 5px;
+      color: var(--subtle);
       text-align: right;
     }
 
-    /* Input bar */
     .input-bar {
-      padding: 10px;
       background: #fff;
-      border-top: 1px solid #ccc;
-      display: flex;
+      border-top: 1px solid #dcdcdc;
+      padding: 8px;
+      position: sticky;
+      bottom: 0;
+      z-index: 5;
+    }
+
+    .name-row {
+      margin-bottom: 6px;
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
       gap: 8px;
     }
 
-    .input-bar input {
-      flex: 1;
-      padding: 10px;
-      border: 1px solid #bbb;
-      border-radius: 20px;
+    input[type="text"] {
+      height: var(--input-h);
+      padding: 0 14px;
+      border: 1px solid #cfcfcf;
+      border-radius: 999px;
+      font-size: 16px;
+      background: #fff;
     }
 
-    .input-bar button {
-      padding: 10px 16px;
-      border: none;
-      background: #2fa3d9;
-      color: white;
-      border-radius: 20px;
-      cursor: pointer;
-    }
-
-    .input-bar button:hover {
-      background: #1c90c5;
-    }
-  </style>
-</head>
-
-<body>
-
-  <div id="chat">Loading...</div>
-
-  <div class="input-bar">
-    <input id="user" placeholder="Name" />
-    <input id="text" placeholder="Message" />
-    <button id="send">Send</button>
-  </div>
-
-  <!-- Firebase -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-app.js";
-    import { 
-      getFirestore, collection, addDoc, query, orderBy, onSnapshot 
-    } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-firestore.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyCW6HB-xrvNGxEQe5EnpmGYphSQqlosrbQ",
-      authDomain: "my-chat-api-dcf82.firebaseapp.com",
-      projectId: "my-chat-api-dcf82",
-      storageBucket: "my-chat-api-dcf82.firebasestorage.app",
-      messagingSenderId: "761033971397",
-      appId: "1:761033971397:web:f0801d308427ff87d882ac"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
-
-    const chat = document.getElementById('chat');
-
-    const q = query(collection(db, "messages"), orderBy("ts"));
-    onSnapshot(q, (snapshot) => {
-      chat.innerHTML = "";
-      snapshot.forEach((doc) => {
-        const m = doc.data();
-
-        const time = new Date(m.ts).toLocaleTimeString([], {
-          hour: '2-digit',
-          minute: '2-digit'
-        });
-
-        const me = (m.user === document.getElementById('user').value);
-
-        chat.innerHTML += `
-          <div class="msg ${me ? 'me' : ''}">
-            <span class="user">${m.user}</span>
-            ${m.text}
-            <div class="time">${time}</div>
-          </div>
-        `;
-      });
-
-      chat.scrollTop = chat.scrollHeight;
-    });
-
-    document.getElementById('send').onclick = async () => {
-      const user = document.getElementById('user').value;
-      const text = document.getElementById('text').value;
-
-      if (!user || !text) return;
-
-      await addDoc(collection(db, "messages"), {
-        user,
-        text,
-        ts: Date.now()
-      });
-
-      document.getElementById('text').value = "";
-    };
-  </script>
-
-</body>
-</html>
