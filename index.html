@@ -2,44 +2,108 @@
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>Firebase Chat</title>
+  <title>Telegram Style Chat</title>
+
   <style>
-    body { font-family: sans-serif; margin: 2rem; }
-    #chat { 
-      height: 300px; 
-      overflow-y: auto; 
-      border: 1px solid #ccc; 
-      padding: 10px; 
-      margin-bottom: 20px;
+    body {
+      font-family: "Segoe UI", sans-serif;
+      margin: 0;
+      background: #e5e9ef;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
     }
-    .msg { margin-bottom: 10px; }
-    .user { font-weight: bold; }
+
+    /* Chat container */
+    #chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Message bubbles */
+    .msg {
+      max-width: 70%;
+      padding: 10px 14px;
+      border-radius: 10px;
+      position: relative;
+      font-size: 15px;
+      line-height: 1.3;
+      background: white;
+      align-self: flex-start;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .msg.me {
+      background: #d1f4ff;
+      align-self: flex-end;
+    }
+
+    .msg .user {
+      font-weight: bold;
+      margin-bottom: 3px;
+      display: block;
+      color: #0078a8;
+    }
+
+    .time {
+      font-size: 11px;
+      opacity: 0.6;
+      margin-top: 5px;
+      text-align: right;
+    }
+
+    /* Input bar */
+    .input-bar {
+      padding: 10px;
+      background: #fff;
+      border-top: 1px solid #ccc;
+      display: flex;
+      gap: 8px;
+    }
+
+    .input-bar input {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid #bbb;
+      border-radius: 20px;
+    }
+
+    .input-bar button {
+      padding: 10px 16px;
+      border: none;
+      background: #2fa3d9;
+      color: white;
+      border-radius: 20px;
+      cursor: pointer;
+    }
+
+    .input-bar button:hover {
+      background: #1c90c5;
+    }
   </style>
 </head>
 
 <body>
-  <h1>Simple Chat</h1>
 
-  <div id="chat">Loading…</div>
+  <div id="chat">Loading...</div>
 
-  <input id="user" placeholder="Name" /><br><br>
-  <input id="text" placeholder="Message" /><br><br>
-  <button id="send">Send</button>
+  <div class="input-bar">
+    <input id="user" placeholder="Name" />
+    <input id="text" placeholder="Message" />
+    <button id="send">Send</button>
+  </div>
 
-  <!-- Firebase SDK (modules version) -->
+  <!-- Firebase -->
   <script type="module">
-
     import { initializeApp } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-app.js";
     import { 
-      getFirestore, 
-      collection, 
-      addDoc, 
-      query, 
-      orderBy, 
-      onSnapshot 
+      getFirestore, collection, addDoc, query, orderBy, onSnapshot 
     } from "https://www.gstatic.com/firebasejs/12.9.0/firebase-firestore.js";
 
-    // Your config
     const firebaseConfig = {
       apiKey: "AIzaSyCW6HB-xrvNGxEQe5EnpmGYphSQqlosrbQ",
       authDomain: "my-chat-api-dcf82.firebaseapp.com",
@@ -49,32 +113,41 @@
       appId: "1:761033971397:web:f0801d308427ff87d882ac"
     };
 
-    // Initialize Firebase
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-    const chatDiv = document.getElementById('chat');
+    const chat = document.getElementById('chat');
 
-    // Live updates
     const q = query(collection(db, "messages"), orderBy("ts"));
     onSnapshot(q, (snapshot) => {
-      chatDiv.innerHTML = "";
+      chat.innerHTML = "";
       snapshot.forEach((doc) => {
         const m = doc.data();
-        chatDiv.innerHTML += `
-          <div class="msg">
-            <span class="user">${m.user}:</span> ${m.text}
-          </div>`;
+
+        const time = new Date(m.ts).toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+
+        const me = (m.user === document.getElementById('user').value);
+
+        chat.innerHTML += `
+          <div class="msg ${me ? 'me' : ''}">
+            <span class="user">${m.user}</span>
+            ${m.text}
+            <div class="time">${time}</div>
+          </div>
+        `;
       });
-      chatDiv.scrollTop = chatDiv.scrollHeight;
+
+      chat.scrollTop = chat.scrollHeight;
     });
 
-    // Send message
     document.getElementById('send').onclick = async () => {
       const user = document.getElementById('user').value;
       const text = document.getElementById('text').value;
 
-      if (!user || !text) return alert("Both fields are required!");
+      if (!user || !text) return;
 
       await addDoc(collection(db, "messages"), {
         user,
@@ -84,7 +157,7 @@
 
       document.getElementById('text').value = "";
     };
-
   </script>
+
 </body>
 </html>
